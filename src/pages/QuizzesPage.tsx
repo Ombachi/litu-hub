@@ -18,6 +18,7 @@ import RichTextEditor from "@/components/RichTextEditor";
 import RichContent from "@/components/RichContent";
 import { Button } from "@/components/ui/button";
 import { useProctoring } from "@/hooks/useProctoring";
+import { useEntitlements } from "@/hooks/useEntitlements";
 
 const QuizzesPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -162,10 +163,16 @@ function QuizEngine({ quizId, onExit }: { quizId: string; onExit: () => void }) 
 
   const { data: quizzes } = useQuizzes();
   const quiz = quizzes?.find((q) => q.id === quizId);
+  const entitlements = useEntitlements();
   const proctor = useProctoring({ attemptId, quizId, enabled: !!attemptId && !submitted });
 
   const beginAttempt = async () => {
     if (starting || attemptId || !questions?.length) return;
+    const gate = entitlements.check("exam_sitting");
+    if (!gate.allowed) {
+      toast.error(gate.reason === "fees_overdue" ? "Clear your outstanding fees to sit this exam." : "Your school's subscription is inactive.");
+      return;
+    }
     setStarting(true);
     await proctor.enterFullscreen();
       startAttempt.mutate(quizId, {

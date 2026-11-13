@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FeatureGuard } from "@/components/entitlements/FeatureGuard";
 import { MessageSquare, Wallet, Send, AlertTriangle } from "lucide-react";
 
 type Msg = { id: string; event: string; recipient_phone: string | null; status: string; cost_cents: number; created_at: string; body: string };
@@ -113,7 +114,7 @@ export default function SmsHubTab() {
             <span className={clean.length > SMS_MAX_CHARS ? "text-destructive" : ""}>{clean.length}/{SMS_MAX_CHARS} characters · {segs} SMS part(s) per parent</span>
             <label className="flex items-center gap-2"><Checkbox checked={emergency} onCheckedChange={(v) => setEmergency(!!v)} />Mark as emergency</label>
           </div>
-          <Button onClick={send} disabled={!canSend}>{sending ? "Sending…" : "Send broadcast"}</Button>
+          <FeatureGuard feature="sms_broadcast"><Button onClick={send} disabled={!canSend}>{sending ? "Sending…" : "Send broadcast"}</Button></FeatureGuard>
         </CardContent>
       </Card>
 

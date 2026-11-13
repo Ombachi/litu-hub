@@ -4,6 +4,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveCaller, isFinanceAdmin } from "../_shared/auth.ts";
 
+import { receiptEmailHtml } from "../_shared/receiptTemplate.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -99,13 +101,13 @@ Deno.serve(async (req) => {
   }
 
   const { data: payment } = await admin.from("payments")
-    .select("id,amount_cents,provider,receipt_url,receipt_number,invoice_id,status")
+    .select("*")
     .eq("id", paymentId).maybeSingle();
   if (!payment) return json(404, { error: "payment not found" });
   if (payment.status !== "succeeded") return json(400, { error: "payment not succeeded" });
 
   const { data: inv } = await admin.from("invoices")
-    .select("reference,student_id,institutions(name)").eq("id", payment.invoice_id).maybeSingle();
+    .select("*, institutions(*)").eq("id", payment.invoice_id).maybeSingle();
   if (!inv) return json(404, { error: "invoice not found" });
 
   const recipientIds = new Set<string>([inv.student_id]);
@@ -133,14 +135,19 @@ Deno.serve(async (req) => {
 
   const institutionName = (inv as any).institutions?.name ?? "Litu Hub";
   const subject = `Receipt ${payment.receipt_number ?? ""} — ${fmtKES(payment.amount_cents)} received`;
-  const html = `
-    <div style="font-family:Inter,Arial,sans-serif;color:#1a1a1a;max-width:560px">
-      <h2 style="color:hsl(152,45%,22%)">Payment received</h2>
-      <p>We've received <strong>${fmtKES(payment.amount_cents)}</strong> for invoice <strong>${inv.reference}</strong>.</p>
-      <p>Method: ${payment.provider.toUpperCase()}<br/>Receipt: ${payment.receipt_number ?? "—"}</p>
-      ${receiptLink ? `<p><a href="${receiptLink}" style="background:hsl(152,45%,22%);color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Download PDF receipt</a></p>` : ""}
-      <p style="color:#666;font-size:12px;margin-top:32px">${institutionName}</p>
-    </div>`;
+  const ii: any = (inv as any).institutions ?? {};
+  const student: any = (profiles ?? []).find((p: any) => p.user_id === inv.student_id) ?? {};
+  const html = receiptEmailHtml({
+    institutionName, kraPin: ii.kra_pin, address: ii.address, phone: ii.phone, email: ii.contact_email,
+    primaryColor: ii.primary_color, logoUrl: ii.logo_url,
+    receiptNumber: payment.receipt_number ?? "—", etimsInvoiceNo: (payment as any).etims_invoice_no,
+    issuedAt: new Date(), studentName: `${student.first_name ?? ""} ${student.last_name ?? ""}`.trim() || "Student",
+    invoiceRef: inv.reference, description: (inv as any).description ?? "School fees",
+    lines: [{ label: (inv as any).description ?? "School fees", amountCents: payment.amount_cents }],
+    vatRatePct: Number(ii.vat_rate ?? 0), amountPaidCents: payment.amount_cents,
+    balanceCents: Math.max(0, ((inv as any).total_cents ?? 0) - ((inv as any).paid_cents ?? 0)),
+    method: payment.provider, providerRef: (payment as any).provider_reference, downloadUrl: receiptLink,
+  });
   const smsText = `${institutionName}: ${fmtKES(payment.amount_cents)} received for invoice ${inv.reference}. Receipt ${payment.receipt_number ?? ""}.${receiptLink ? " " + receiptLink : ""}`;
 
   let succeeded = 0, failed = 0;

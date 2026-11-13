@@ -4,6 +4,7 @@
 // "Regenerate" button on the fees page.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveCaller, isFinanceAdmin } from "../_shared/auth.ts";
+import { vatSplit } from "../_shared/receiptTemplate.ts";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
 const corsHeaders = {
@@ -20,6 +21,7 @@ async function generatePdf(o: {
   invoicePaidCents: number; provider: string; providerRef: string;
   studentName: string; studentEmail: string; institutionName: string;
   institutionSlug: string; paidAt: Date;
+  kraPin?: string | null; vatRatePct?: number; etimsInvoiceNo?: string | null;
 }): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595, 700]);
@@ -34,8 +36,8 @@ async function generatePdf(o: {
   // Header
   page.drawRectangle({ x: 0, y: 640, width: 595, height: 60, color: green });
   draw(o.institutionName, 40, 668, 20, bold, rgb(1, 1, 1));
-  draw(`@${o.institutionSlug}`, 40, 650, 9, font, rgb(0.85, 0.92, 0.85));
-  draw("PAYMENT RECEIPT", 400, 672, 12, bold, rgb(1, 1, 1));
+  draw(o.kraPin ? `KRA PIN: ${o.kraPin}` : `@${o.institutionSlug}`, 40, 650, 9, font, rgb(0.85, 0.92, 0.85));
+  draw("OFFICIAL RECEIPT", 400, 672, 12, bold, rgb(1, 1, 1));
   draw(`#${o.receiptNumber}`, 400, 654, 10, font, rgb(0.85, 0.92, 0.85));
 
   // Meta
@@ -58,12 +60,15 @@ async function generatePdf(o: {
   if (o.invoiceDueDate) draw(`Due: ${o.invoiceDueDate}`, 300, 516, 9, font, grey);
 
   // Payment details box
-  page.drawRectangle({ x: 40, y: 380, width: 515, height: 110, color: light });
+  page.drawRectangle({ x: 40, y: 362, width: 515, height: 128, color: light });
   draw("PAYMENT DETAILS", 56, 470, 9, bold, grey);
   const rows: [string, string][] = [
     ["Method", o.provider.replace(/_/g, " ").toUpperCase()],
     ["Reference", o.providerRef || "—"],
-    ["Date", o.paidAt.toLocaleDateString("en-KE")],
+    ["Date", o.paidAt.toLocaleString("en-KE", { timeZone: "Africa/Nairobi" })],
+    ["eTIMS Invoice No.", o.etimsInvoiceNo || "—"],
+    (() => { const r = o.vatRatePct ?? 0; const v = vatSplit(o.amountCents, r);
+      return [r ? `VAT @ ${r}% (incl.)` : "VAT", r ? fmtKES(v.vatCents) : "Exempt"] as [string, string]; })(),
   ];
   rows.forEach(([k, v], i) => {
     draw(k, 56, 450 - i * 18, 10, bold);
@@ -81,7 +86,7 @@ async function generatePdf(o: {
   // Footer
   page.drawLine({ start: { x: 40, y: 100 }, end: { x: 555, y: 100 }, thickness: 0.5, color: grey });
   draw("Thank you for your payment.", 40, 82, 10, bold, green);
-  draw(`This is a system-generated receipt from ${o.institutionName}. Please retain for your records.`, 40, 68, 9, font, grey);
+  draw(`Computer-generated receipt from ${o.institutionName}; valid without signature. Quote receipt no. in enquiries.`, 40, 68, 9, font, grey);
   draw(`Generated ${new Date().toISOString()}`, 40, 54, 8, font, grey);
   return await pdf.save();
 }
@@ -130,7 +135,7 @@ Deno.serve(async (req) => {
 
   try {
     const { data: inv } = await admin.from("invoices")
-      .select("reference,student_id,description,due_date,total_cents,paid_cents,institutions(name,slug)")
+      .select("reference,student_id,description,due_date,total_cents,paid_cents,institutions(*)")
       .eq("id", payment.invoice_id).maybeSingle();
     const { data: prof } = await admin.from("profiles")
       .select("first_name,last_name,email").eq("user_id", inv?.student_id).maybeSingle();
@@ -151,6 +156,9 @@ Deno.serve(async (req) => {
       institutionName: (inv as any)?.institutions?.name ?? "Litu Hub",
       institutionSlug: (inv as any)?.institutions?.slug ?? "lituhub",
       paidAt: new Date(),
+      kraPin: (inv as any)?.institutions?.kra_pin ?? null,
+      vatRatePct: Number((inv as any)?.institutions?.vat_rate ?? 0),
+      etimsInvoiceNo: (payment as any)?.etims_invoice_no ?? null,
     });
 
     const path = `${payment.invoice_id}/${payment.id}.pdf`;
