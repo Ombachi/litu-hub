@@ -245,6 +245,112 @@ export type Database = {
         }
         Relationships: []
       }
+      cohort_courses: {
+        Row: {
+          cohort_id: string
+          course_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          cohort_id: string
+          course_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          cohort_id?: string
+          course_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cohort_courses_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cohort_courses_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cohort_members: {
+        Row: {
+          admission_number: string | null
+          cohort_id: string
+          created_at: string
+          id: string
+          parent_phone: string | null
+          student_id: string
+        }
+        Insert: {
+          admission_number?: string | null
+          cohort_id: string
+          created_at?: string
+          id?: string
+          parent_phone?: string | null
+          student_id: string
+        }
+        Update: {
+          admission_number?: string | null
+          cohort_id?: string
+          created_at?: string
+          id?: string
+          parent_phone?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cohort_members_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cohorts: {
+        Row: {
+          academic_year: string
+          created_at: string
+          grade_level: string
+          id: string
+          institution_id: string
+          stream_name: string
+        }
+        Insert: {
+          academic_year: string
+          created_at?: string
+          grade_level: string
+          id?: string
+          institution_id: string
+          stream_name: string
+        }
+        Update: {
+          academic_year?: string
+          created_at?: string
+          grade_level?: string
+          id?: string
+          institution_id?: string
+          stream_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cohorts_institution_id_fkey"
+            columns: ["institution_id"]
+            isOneToOne: false
+            referencedRelation: "institutions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       course_resources: {
         Row: {
           course_id: string
@@ -342,6 +448,7 @@ export type Database = {
           color: string | null
           created_at: string
           created_by: string | null
+          credits: number
           description: string | null
           id: string
           institution_id: string | null
@@ -354,6 +461,7 @@ export type Database = {
           color?: string | null
           created_at?: string
           created_by?: string | null
+          credits?: number
           description?: string | null
           id?: string
           institution_id?: string | null
@@ -366,6 +474,7 @@ export type Database = {
           color?: string | null
           created_at?: string
           created_by?: string | null
+          credits?: number
           description?: string | null
           id?: string
           institution_id?: string | null
@@ -552,6 +661,47 @@ export type Database = {
             columns: ["payment_id"]
             isOneToOne: false
             referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      engagement_events: {
+        Row: {
+          course_id: string
+          duration_seconds: number
+          id: string
+          interactions: number
+          recorded_at: string
+          resource_id: string
+          resource_type: string
+          user_id: string
+        }
+        Insert: {
+          course_id: string
+          duration_seconds?: number
+          id?: string
+          interactions?: number
+          recorded_at?: string
+          resource_id: string
+          resource_type: string
+          user_id?: string
+        }
+        Update: {
+          course_id?: string
+          duration_seconds?: number
+          id?: string
+          interactions?: number
+          recorded_at?: string
+          resource_id?: string
+          resource_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "engagement_events_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
             referencedColumns: ["id"]
           },
         ]
@@ -760,13 +910,17 @@ export type Database = {
           contact_email: string | null
           contact_phone: string | null
           created_at: string
+          grading_system: string
           id: string
+          kra_pin: string | null
           logo_url: string | null
           name: string
+          phone: string | null
           primary_color: string | null
           secondary_color: string | null
           slug: string
           tagline: string | null
+          vat_rate: number
           website: string | null
         }
         Insert: {
@@ -774,13 +928,17 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
+          grading_system?: string
           id?: string
+          kra_pin?: string | null
           logo_url?: string | null
           name: string
+          phone?: string | null
           primary_color?: string | null
           secondary_color?: string | null
           slug: string
           tagline?: string | null
+          vat_rate?: number
           website?: string | null
         }
         Update: {
@@ -788,13 +946,17 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
+          grading_system?: string
           id?: string
+          kra_pin?: string | null
           logo_url?: string | null
           name?: string
+          phone?: string | null
           primary_color?: string | null
           secondary_color?: string | null
           slug?: string
           tagline?: string | null
+          vat_rate?: number
           website?: string | null
         }
         Relationships: []
@@ -1126,6 +1288,7 @@ export type Database = {
           amount_cents: number
           created_at: string
           currency: string
+          etims_invoice_no: string | null
           id: string
           invoice_id: string
           notes: string | null
@@ -1143,6 +1306,7 @@ export type Database = {
           amount_cents: number
           created_at?: string
           currency?: string
+          etims_invoice_no?: string | null
           id?: string
           invoice_id: string
           notes?: string | null
@@ -1160,6 +1324,7 @@ export type Database = {
           amount_cents?: number
           created_at?: string
           currency?: string
+          etims_invoice_no?: string | null
           id?: string
           invoice_id?: string
           notes?: string | null
@@ -1179,6 +1344,51 @@ export type Database = {
             columns: ["invoice_id"]
             isOneToOne: false
             referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proctoring_incidents: {
+        Row: {
+          at: string
+          attempt_id: string
+          detail: string | null
+          id: string
+          quiz_id: string
+          student_id: string
+          type: string
+        }
+        Insert: {
+          at?: string
+          attempt_id: string
+          detail?: string | null
+          id?: string
+          quiz_id: string
+          student_id?: string
+          type: string
+        }
+        Update: {
+          at?: string
+          attempt_id?: string
+          detail?: string | null
+          id?: string
+          quiz_id?: string
+          student_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proctoring_incidents_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proctoring_incidents_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
             referencedColumns: ["id"]
           },
         ]
@@ -1603,6 +1813,109 @@ export type Database = {
         }
         Relationships: []
       }
+      timetable_entries: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          institution_id: string
+          period_id: string
+          room_or_location: string | null
+          stream_cohort_id: string | null
+          tutor_id: string | null
+          virtual_link: string | null
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          institution_id: string
+          period_id: string
+          room_or_location?: string | null
+          stream_cohort_id?: string | null
+          tutor_id?: string | null
+          virtual_link?: string | null
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          institution_id?: string
+          period_id?: string
+          room_or_location?: string | null
+          stream_cohort_id?: string | null
+          tutor_id?: string | null
+          virtual_link?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timetable_entries_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timetable_entries_institution_id_fkey"
+            columns: ["institution_id"]
+            isOneToOne: false
+            referencedRelation: "institutions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timetable_entries_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "timetable_periods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timetable_entries_stream_cohort_id_fkey"
+            columns: ["stream_cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      timetable_periods: {
+        Row: {
+          created_at: string
+          day_of_week: number
+          end_time: string
+          id: string
+          institution_id: string
+          period_name: string
+          start_time: string
+        }
+        Insert: {
+          created_at?: string
+          day_of_week: number
+          end_time: string
+          id?: string
+          institution_id: string
+          period_name?: string
+          start_time: string
+        }
+        Update: {
+          created_at?: string
+          day_of_week?: number
+          end_time?: string
+          id?: string
+          institution_id?: string
+          period_name?: string
+          start_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "timetable_periods_institution_id_fkey"
+            columns: ["institution_id"]
+            isOneToOne: false
+            referencedRelation: "institutions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_institutions: {
         Row: {
           created_at: string
@@ -1715,6 +2028,10 @@ export type Database = {
         Returns: undefined
       }
       approve_parent_link: { Args: { _link_id: string }; Returns: undefined }
+      bulk_enroll_cohort_students: {
+        Args: { _institution_id: string; _rows: Json }
+        Returns: number
+      }
       can_access_course: {
         Args: { _course_id: string; _user_id: string }
         Returns: boolean
@@ -1724,6 +2041,18 @@ export type Database = {
         Returns: boolean
       }
       can_message_user: { Args: { _recipient: string }; Returns: boolean }
+      can_read_cohort: {
+        Args: { _cohort_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_review_cohort: {
+        Args: { _cohort_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_review_course_activity: {
+        Args: { _course_id: string; _user_id: string }
+        Returns: boolean
+      }
       claim_payment_for_receipt: {
         Args: { _claim_token: string; _payment_id: string }
         Returns: boolean
@@ -1737,6 +2066,10 @@ export type Database = {
           _type?: string
           _user_ids: string[]
         }
+        Returns: number
+      }
+      enroll_cohort_students: {
+        Args: { _institution_id: string; _rows: Json }
         Returns: number
       }
       expire_stale_quiz_attempts: { Args: never; Returns: undefined }
@@ -1993,6 +2326,22 @@ export type Database = {
       submit_quiz_attempt: {
         Args: { _attempt_id: string; _responses: Json }
         Returns: Json
+      }
+      valid_engagement_resource: {
+        Args: {
+          _course_id: string
+          _resource_id: string
+          _resource_type: string
+        }
+        Returns: boolean
+      }
+      valid_proctor_incident: {
+        Args: { _attempt_id: string; _quiz_id: string; _student_id: string }
+        Returns: boolean
+      }
+      valid_student_course_activity: {
+        Args: { _course_id: string; _user_id: string }
+        Returns: boolean
       }
       verify_cron_token: { Args: { _token: string }; Returns: boolean }
     }

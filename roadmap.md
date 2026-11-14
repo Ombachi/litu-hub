@@ -1,4 +1,9 @@
 # LMS workflow connections
+## Requested academic and tracking activation
+- [ ] Apply grading, cohort enrollment, timetable, and receipt-field migrations.
+- [ ] Create tenant-protected proctoring and engagement storage and connect direct queries.
+- [ ] Run focused tests and signed-in persistence checks.
+
 - [x] Verify monitoring finding against existing quiz and material tracking connections (outdated evidence).
 - [x] Fix course module collapse; three regression tests pass. Live signed-in verification blocked by inaccessible hosted database.
 - [ ] Use bounded cursor pages for student rosters, attendance and SMS history.

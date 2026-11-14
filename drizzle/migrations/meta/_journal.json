@@ -8,6 +8,34 @@
       "when": 1791475179047,
       "tag": "0000_harden_receipts_grading_sanitizer",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794692597960,
+      "tag": "0001_academic_grading_and_cohorts",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794692602244,
+      "tag": "0002_kra_receipt_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794692634405,
+      "tag": "0003_weekly_timetable",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794692639575,
+      "tag": "0004_exam_and_engagement_tracking",
+      "breakpoints": true
     }
   ]
 }
