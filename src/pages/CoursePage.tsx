@@ -30,19 +30,21 @@ const CoursePage = () => {
   const { isCoach, role, isStudent, isLoading: loadingRole } = useRole();
   useEngagementTracker("course", course?.id, course?.id, isStudent && !loadingRole);
   const isTutor = role === "tutor" || role === "ta";
-  const [expandedModules, setExpandedModules] = useState<string[]>([]);
+  const [moduleExpansion, setModuleExpansion] = useState<{ courseId: string | undefined; ids: string[] } | null>(null);
+  const expandedModules = moduleExpansion?.courseId === courseId
+    ? moduleExpansion.ids
+    : modules?.[0] ? [modules[0].id] : [];
 
   const completedLessonIds = new Set(completions?.map(c => c.lesson_id) || []);
 
   const toggleModule = (id: string) => {
-    setExpandedModules((prev) =>
-      prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]
-    );
+    setModuleExpansion({
+      courseId,
+      ids: expandedModules.includes(id)
+        ? expandedModules.filter((m) => m !== id)
+        : [...expandedModules, id],
+    });
   };
-
-  if (modules?.length && expandedModules.length === 0) {
-    setExpandedModules([modules[0].id]);
-  }
 
   const lessonIcon = (type: string) => {
     switch (type) {

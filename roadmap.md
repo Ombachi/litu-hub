@@ -1,4 +1,6 @@
 # LMS workflow connections
+- [x] Verify monitoring finding against existing quiz and material tracking connections (outdated evidence).
+- [x] Fix course module collapse; three regression tests pass. Live signed-in verification blocked by inaccessible hosted database.
 - [ ] Use bounded cursor pages for student rosters, attendance and SMS history.
 - [ ] Save attendance through an atomic RPC with optimistic cache rollback.
 - [ ] Audit active-screen Realtime cleanup and document managed pooling boundaries.
