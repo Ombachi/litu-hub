@@ -19,6 +19,7 @@ jobs:
         with:
           version: latest
 
+      # AI & Tutor Assistants
       - name: Deploy study-assistant
         run: supabase functions deploy study-assistant --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
         env:
@@ -33,3 +34,72 @@ jobs:
         run: supabase functions deploy ai-grading-feedback --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      # Student Management & Notifications
+      - name: Deploy bulk-onboard-students
+        run: supabase functions deploy bulk-onboard-students --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy lms-event-notify
+        run: supabase functions deploy lms-event-notify --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy send-sms
+        run: supabase functions deploy send-sms --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      # Roles & Compliance
+      - name: Deploy me-roles
+        run: supabase functions deploy me-roles --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy gdpr-export
+        run: supabase functions deploy gdpr-export --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy gdpr-delete
+        run: supabase functions deploy gdpr-delete --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      # Payments & Invoicing (Webhook must have --no-verify-jwt for external M-Pesa callbacks)
+      - name: Deploy payments-initiate
+        run: supabase functions deploy payments-initiate --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy payments-webhook
+        run: supabase functions deploy payments-webhook --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy fee-receipt-generate
+        run: supabase functions deploy fee-receipt-generate --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy fee-receipt-notify
+        run: supabase functions deploy fee-receipt-notify --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy fee-receipt-retry
+        run: supabase functions deploy fee-receipt-retry --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy process-receipt-jobs
+        run: supabase functions deploy process-receipt-jobs --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy subscription-initiate
+        run: supabase functions deploy subscription-initiate --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }} --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
