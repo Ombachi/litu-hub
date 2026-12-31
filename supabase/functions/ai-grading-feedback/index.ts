@@ -3,7 +3,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 serve(async (req) => {
@@ -14,19 +15,19 @@ serve(async (req) => {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
     const token = authHeader.replace("Bearer ", "");
     const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
     if (claimsError || !claimsData?.claims) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     const userId = claimsData.claims.sub;
@@ -34,15 +35,13 @@ serve(async (req) => {
     const allowed = new Set(["platform_admin", "school_admin", "tutor", "ta"]);
     if (!roles?.some((r: any) => allowed.has(r.role))) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     // ---- AI quota / rate limit ----
-    const adminClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    const adminClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { error: quotaErr } = await adminClient.rpc("record_ai_usage", {
       _user_id: userId,
       _function_name: "ai-grading-feedback",
@@ -65,11 +64,18 @@ serve(async (req) => {
     const maxScore = Math.min(Math.max(Number(raw?.maxScore) || 100, 1), 10000);
     const rubricCriteria = Array.isArray(raw?.rubricCriteria)
       ? raw.rubricCriteria.slice(0, 30).map((c: any) => ({
-          name: clip(c?.name, 200), points: Number(c?.points) || 0, description: clip(c?.description, 1000),
+          name: clip(c?.name, 200),
+          points: Number(c?.points) || 0,
+          description: clip(c?.description, 1000),
         }))
       : [];
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    const apiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("LOVABLE_API_KEY");
+    if (!apiKey) throw new Error("GEMINI_API_KEY is not configured");
+    const isDirectGemini = !!Deno.env.get("GEMINI_API_KEY");
+    const aiEndpoint = isDirectGemini
+      ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+      : "https://ai.gateway.lovable.dev/v1/chat/completions";
+    const aiModel = isDirectGemini ? "gemini-2.0-flash" : "google/gemini-3-flash-preview";
 
     const systemPrompt = `You are an experienced academic grading assistant. Given a student's assignment submission, provide:
 1. A suggested score out of ${maxScore}
@@ -82,17 +88,24 @@ Max Score: ${maxScore}
 
 Be fair, constructive, and specific. Use a professional but warm tone appropriate for Kenyan university students.`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch(aiEndpoint, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
+        model: aiModel,
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: JSON.stringify({ assignment_title: assignmentTitle, rubric_criteria: rubricCriteria, student_submission: submissionContent || "(No text content - file submission only)" }) },
+          {
+            role: "user",
+            content: JSON.stringify({
+              assignment_title: assignmentTitle,
+              rubric_criteria: rubricCriteria,
+              student_submission: submissionContent || "(No text content - file submission only)",
+            }),
+          },
         ],
         tools: [
           {
@@ -121,18 +134,21 @@ Be fair, constructive, and specific. Use a professional but warm tone appropriat
     if (!response.ok) {
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: "Rate limit exceeded, please try again later." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       if (response.status === 402) {
         return new Response(JSON.stringify({ error: "AI credits exhausted. Please add credits." }), {
-          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 402,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       const t = await response.text();
       console.error("AI gateway error:", response.status, t);
       return new Response(JSON.stringify({ error: "AI gateway error" }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
@@ -152,7 +168,8 @@ Be fair, constructive, and specific. Use a professional but warm tone appropriat
   } catch (e) {
     console.error("ai-grading error:", e);
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 });
