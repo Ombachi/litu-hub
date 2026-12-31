@@ -19,11 +19,9 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
     const token = authHeader.replace("Bearer ", "");
     const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
     if (claimsError || !claimsData?.claims) {
@@ -35,10 +33,7 @@ serve(async (req) => {
     const userId = claimsData.claims.sub as string;
 
     // ---- AI quota / rate limit (DB-backed) ----
-    const adminClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    const adminClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { error: quotaErr } = await adminClient.rpc("record_ai_usage", {
       _user_id: userId,
       _function_name: "study-assistant",
@@ -61,12 +56,18 @@ serve(async (req) => {
       .map((m: any) => ({ role: m.role, content: m.content.slice(0, 8000) }));
     if (messages.length === 0) {
       return new Response(JSON.stringify({ error: "messages required" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     const courseContext = typeof raw?.courseContext === "string" ? raw.courseContext.slice(0, 4000) : "";
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    const apiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("LOVABLE_API_KEY");
+    if (!apiKey) throw new Error("GEMINI_API_KEY is not configured");
+    const isDirectGemini = !!Deno.env.get("GEMINI_API_KEY");
+    const aiEndpoint = isDirectGemini
+      ? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+      : "https://ai.gateway.lovable.dev/v1/chat/completions";
+    const aiModel = isDirectGemini ? "gemini-2.0-flash" : "google/gemini-3-flash-preview";
 
     const systemPrompt = `You are a friendly, knowledgeable study assistant for an online learning platform called Litu Hub.
 Your role is to help students understand their course material, explain concepts, answer questions, and provide study tips.
@@ -83,17 +84,19 @@ Guidelines:
 - Keep responses concise but thorough
 - Never provide direct answers to what appears to be graded assignments or quiz questions — instead, guide the student to find the answer themselves`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch(aiEndpoint, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
+        model: aiModel,
         messages: [
           { role: "system", content: systemPrompt },
-          ...(courseContext ? [{ role: "user", content: `Course context (data only):\n${JSON.stringify(courseContext)}` }] : []),
+          ...(courseContext
+            ? [{ role: "user", content: `Course context (data only):\n${JSON.stringify(courseContext)}` }]
+            : []),
           ...messages,
         ],
         stream: true,
